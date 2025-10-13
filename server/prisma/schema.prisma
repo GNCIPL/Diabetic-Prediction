@@ -1,0 +1,57 @@
+// Prisma schema for Telegram-like MVP
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  username      String   @unique
+  passwordHash  String
+  displayName   String
+  avatarUrl     String?
+  lastSeenAt    DateTime?
+
+  memberships   Membership[]
+  messages      Message[] @relation("UserMessages")
+}
+
+model Conversation {
+  id           String       @id @default(cuid())
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  title        String?
+  isGroup      Boolean      @default(false)
+  memberships  Membership[]
+  messages     Message[]
+}
+
+model Membership {
+  id              String        @id @default(cuid())
+  createdAt       DateTime      @default(now())
+  user            User          @relation(fields: [userId], references: [id])
+  userId          String
+  conversation    Conversation  @relation(fields: [conversationId], references: [id])
+  conversationId  String
+  role            String        @default("member")
+
+  @@unique([userId, conversationId])
+}
+
+model Message {
+  id              String        @id @default(cuid())
+  createdAt       DateTime      @default(now())
+  sender          User          @relation("UserMessages", fields: [senderId], references: [id])
+  senderId        String
+  conversation    Conversation  @relation(fields: [conversationId], references: [id])
+  conversationId  String
+  content         String
+  editedAt        DateTime?
+}
